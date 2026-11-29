@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
- <head>
-  <meta charset="UTF-8">
-  <title>Simple Audio Visualizer</title>
-  <!-- ▼ これを追加 -->
-  <link rel="icon" href="./favicon.png" type="image/png">
-</head>
 <title>Simple Audio Visualizer</title>
 <style>
 :root{--bg:#fff;--fg:#111;--line:#111;--dim:#b4b4b4;--acc:#e5484d;--pbg:var(--bg);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -30,8 +24,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gifBox{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 #gifBox span{font-size:clamp(28px,6vw,90px);color:var(--dim)}
 #gifBox img,#gifBox video{max-width:100%;max-height:100%;object-fit:contain}
-#tabs{grid-area:tabs;background:var(--pbg);display:flex;flex-direction:column;overflow-y:auto}
-.tab{all:unset;box-sizing:border-box;flex:1 1 0;min-height:32px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;border-bottom:1px solid var(--line);cursor:pointer}
+#tabs{grid-area:tabs;background:var(--pbg);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tab{all:unset;box-sizing:border-box;flex:1 1 0;min-height:22px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;border-bottom:1px solid var(--line);cursor:pointer}
 #app.col .fold{flex:none;height:40px}
 .tab:hover{background:var(--dim)}.tab:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .tab.off{color:var(--dim);cursor:default}.tab.off:hover{background:none}
@@ -155,10 +150,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
  </div>
 </div>
 <input type="file" id="fMidi" accept=".mid,.midi,audio/midi" multiple hidden>
-<input type="file" id="fAudio" accept=".wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.weba,.caf,audio/*" hidden>
+<input type="file" id="fAudio" accept=".wav,.mp3,audio/wav,audio/mpeg" hidden>
 <input type="file" id="fGif" accept=".gif,.png,.mp4,image/gif,image/png,video/mp4" hidden>
 <input type="file" id="fBg" accept=".png,.gif,.mp4,image/png,image/gif,video/mp4" hidden>
-<input type="file" id="fAll" accept=".mid,.midi,.wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.weba,.caf,.gif,.png,.mp4,audio/*,image/gif,image/png,video/mp4" multiple hidden>
+<input type="file" id="fAll" accept=".mid,.midi,.wav,.mp3,.gif,.png,.mp4,audio/midi,audio/wav,audio/mpeg,image/gif,image/png,video/mp4" multiple hidden>
 <script>
 const $=s=>document.querySelector(s),AC=window.AudioContext||window.webkitAudioContext;
 const PCN=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],FIF=[0,7,2,9,4,11,6,1,8,3,10,5];
@@ -199,7 +194,7 @@ function showMedia(m){
  else{e=document.createElement('img');e.src=u;e.alt=m.name}
  box.appendChild(e);
 }
-function loadMedia(f){files.unshift({id:++fid,type:'media',name:f.name,url:URL.createObjectURL(f),video:/\.mp4$/i.test(f.name)||f.type==='video/mp4'});filesChanged();msg('GIF画面: '+f.name)}
+function loadMedia(f){files.unshift({id:++fid,type:'media',name:f.name,url:URL.createObjectURL(f),video:/\.mp4$/i.test(f.name)||f.type==='video/mp4'});if(/\.gif$/i.test(f.name)||f.type==='image/gif'){const it0=files[0];decodeGif(f).then(g=>{it0.gf=g}).catch(()=>{})}filesChanged();msg('GIF画面: '+f.name)}
 function loadMidi(f){
  const L={id:++fid,type:'midi',name:f.name,chord:false};f.arrayBuffer().then(buf=>{
   try{const m=parseMidi(buf),first=!files.some(q=>q.type==='midi');m.notes.forEach(n=>n.L=L);L.notes=m.notes;L.dur=m.dur;L.bpm0=L.bpm=m.bpm||120;L.ts=m.ts;files.unshift(L);if(first&&m.bpm)bpm=m.bpm;filesChanged();
@@ -234,8 +229,8 @@ function parseMidi(buf){
 }
 function route(f){
  const n=f.name.toLowerCase();
- if(/\.(mid|midi)$/.test(n)||/^audio\/(x-)?midi$/.test(f.type))return loadMidi(f);
- if(/\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|weba|caf)$/.test(n)||/^audio\//.test(f.type))return loadAudio(f);
+ if(/\.(mid|midi)$/.test(n))return loadMidi(f);
+ if(/\.(wav|mp3)$/.test(n)||/^audio\/(wav|x-wav|mpeg|mp3)$/.test(f.type))return loadAudio(f);
  if(/\.(gif|png|mp4)$/.test(n)||/^(image\/(gif|png)|video\/mp4)$/.test(f.type))return loadMedia(f);
  msg('未対応のファイル形式です: '+f.name);
 }
@@ -490,14 +485,17 @@ function applyBg(){const L=$('#bgLayer'),on=bgOn();L.style.background=bgS.color|
  document.documentElement.style.setProperty('--pbg',on&&bgS.pa<100?'color-mix(in srgb,var(--bg) '+bgS.pa+'%,transparent)':'var(--bg)');
  L.querySelectorAll('img,video,canvas').forEach(e=>{e.style.objectFit=bgS.fit});
  try{localStorage.setItem('sav-bg',JSON.stringify({color:bgS.color,pa:bgS.pa,fit:bgS.fit}))}catch(e){}}
-function clearBgMedia(){if(bgS.url)URL.revokeObjectURL(bgS.url);$('#bgLayer').innerHTML='';bgS.url=null;bgS.kind=null;bgS.name='';bgVid=bgImgEl=bgCv=null;bgGifOn=null}
+function clearBgMedia(){if(bgS.url)URL.revokeObjectURL(bgS.url);$('#bgLayer').innerHTML='';bgS.url=null;bgS.kind=null;bgS.name='';bgS.gf=null;bgVid=bgImgEl=bgCv=null;bgGifOn=null}
 function freezeGif(){if(!bgCv||!bgImgEl||!bgImgEl.naturalWidth)return;bgCv.width=bgImgEl.naturalWidth;bgCv.height=bgImgEl.naturalHeight;bgCv.getContext('2d').drawImage(bgImgEl,0,0);bgCv.style.display='';bgImgEl.style.display='none'}
 function playGif(){if(!bgCv||!bgImgEl)return;bgCv.style.display='none';bgImgEl.style.display='';bgImgEl.src=bgS.url}
 function bgEl(){return bgVid||(bgS.kind==='gif'&&bgCv&&bgCv.style.display!=='none'?bgCv:bgImgEl)}
+async function decodeGif(file){if(!window.ImageDecoder)throw 0;const dec=new ImageDecoder({data:await file.arrayBuffer(),type:'image/gif'});await dec.tracks.ready;const n=dec.tracks.selectedTrack.frameCount,fr=[];if(n>600)throw 0;let tot=0;
+ for(let i=0;i<n;i++){const r=await dec.decode({frameIndex:i}),ms=Math.max(20,(r.image.duration||1e5)/1000);fr.push({img:r.image,ms});tot+=ms}return{fr,tot}}
+function gifAt(g,t){let m=(t*1000)%g.tot;for(const f of g.fr){if(m<f.ms)return f.img;m-=f.ms}return g.fr[g.fr.length-1].img}
 function drawBg(x,a){const W=a.width,H=a.height;if(bgS.color){x.fillStyle=bgS.color;x.fillRect(0,0,W,H)}
- const el=bgEl();if(!el)return;const mw=el.naturalWidth||el.videoWidth||el.width,mh=el.naturalHeight||el.videoHeight||el.height;if(!mw||!mh)return;
+ let el=bgEl();if(bgS.gf)el=gifAt(bgS.gf,ct());if(!el)return;const mw=el.naturalWidth||el.videoWidth||el.displayWidth||el.width,mh=el.naturalHeight||el.videoHeight||el.displayHeight||el.height;if(!mw||!mh)return;
  const k=bgS.fit==='contain'?Math.min(W/mw,H/mh):Math.max(W/mw,H/mh);x.drawImage(el,(W-mw*k)/2,(H-mh*k)/2,mw*k,mh*k)}
-function setBgMedia(f){clearBgMedia();const u=URL.createObjectURL(f),L=$('#bgLayer'),isV=/\.mp4$/i.test(f.name)||f.type==='video/mp4',isG=/\.gif$/i.test(f.name)||f.type==='image/gif';bgS.url=u;bgS.name=f.name;
+function setBgMedia(f){clearBgMedia();const u=URL.createObjectURL(f),L=$('#bgLayer'),isV=/\.mp4$/i.test(f.name)||f.type==='video/mp4',isG=/\.gif$/i.test(f.name)||f.type==='image/gif';bgS.url=u;bgS.name=f.name;bgS.gf=null;if(isG)decodeGif(f).then(g=>{if(bgS.url===u)bgS.gf=g}).catch(()=>{});
  if(isV){const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.src=u;L.appendChild(v);bgVid=v;bgS.kind='video'}
  else{const im=document.createElement('img');im.alt='';im.src=u;L.appendChild(im);bgImgEl=im;bgS.kind=isG?'gif':'png';
   if(isG){const c=document.createElement('canvas');c.style.display='none';L.appendChild(c);bgCv=c;im.onload=()=>{if(!playing()){bgGifOn=false;freezeGif()}}}}
@@ -540,7 +538,7 @@ function compose(){
   x.save();x.beginPath();x.rect(px,py,r.width,r.height);x.clip();if(bgOn()){x.globalAlpha=bgS.pa/100;x.fillStyle=C.bg;x.fillRect(px,py,r.width,r.height);x.globalAlpha=1}
   p.querySelectorAll('canvas').forEach(c=>{const q=c.getBoundingClientRect();x.drawImage(c,q.left-a.left,q.top-a.top,q.width,q.height)});
   const m=p.querySelector('#gifBox img,#gifBox video');
-  if(m){const it=files.find(f=>f.type==='media'),c=(it&&it.crop)||{l:0,t:0,r:0,b:0},mw=m.naturalWidth||m.videoWidth,mh=m.naturalHeight||m.videoHeight;if(mw&&mh){const sx=mw*c.l/100,sy=mh*c.t/100,sw=mw*(1-(c.l+c.r)/100),sh=mh*(1-(c.t+c.b)/100),k=Math.min(r.width/sw,r.height/sh);x.drawImage(m,sx,sy,sw,sh,px+(r.width-sw*k)/2,py+(r.height-sh*k)/2,sw*k,sh*k)}}
+  if(m){const it=files.find(f=>f.type==='media'),sm=(it&&it.gf)?gifAt(it.gf,ct()):m,c=(it&&it.crop)||{l:0,t:0,r:0,b:0},mw=sm.naturalWidth||sm.videoWidth||sm.displayWidth,mh=sm.naturalHeight||sm.videoHeight||sm.displayHeight;if(mw&&mh){const sx=mw*c.l/100,sy=mh*c.t/100,sw=mw*(1-(c.l+c.r)/100),sh=mh*(1-(c.t+c.b)/100),k=Math.min(r.width/sw,r.height/sh);x.drawImage(sm,sx,sy,sw,sh,px+(r.width-sw*k)/2,py+(r.height-sh*k)/2,sw*k,sh*k)}}
   if(p.id==='rhythm')steps.forEach(e=>{const q=e.getBoundingClientRect(),on=e.classList.contains('on');if(on){x.fillStyle=C.acc;x.fillRect(q.left-a.left,q.top-a.top,q.width,q.height)}x.lineWidth=1.5;x.strokeStyle=on?C.acc:C.fg;x.strokeRect(q.left-a.left+.75,q.top-a.top+.75,q.width-1.5,q.height-1.5)});
   if(p.id==='tabs'){x.font='12px system-ui';x.textAlign='center';x.textBaseline='middle';p.querySelectorAll('.tab').forEach(b=>{const q=b.getBoundingClientRect();if(q.width<2)return;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(q.left-a.left,q.bottom-a.top-.5);x.lineTo(q.right-a.left,q.bottom-a.top-.5);x.stroke();x.fillStyle=C.fg;x.fillText(b.textContent,(q.left+q.right)/2-a.left,(q.top+q.bottom)/2-a.top)})}
   if(p.classList.contains('bar')){const q=sk.getBoundingClientRect(),y=q.top+q.height/2-a.top,x0=q.left-a.left,x1=q.right-a.left,f=D()?Math.min(1,ct()/D()):0,tm=$('#time'),tq=tm.getBoundingClientRect();

@@ -155,10 +155,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
  </div>
 </div>
 <input type="file" id="fMidi" accept=".mid,.midi,audio/midi" multiple hidden>
-<input type="file" id="fAudio" accept=".wav,.mp3,audio/wav,audio/mpeg" hidden>
+<input type="file" id="fAudio" accept=".wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.weba,.caf,audio/*" hidden>
 <input type="file" id="fGif" accept=".gif,.png,.mp4,image/gif,image/png,video/mp4" hidden>
 <input type="file" id="fBg" accept=".png,.gif,.mp4,image/png,image/gif,video/mp4" hidden>
-<input type="file" id="fAll" accept=".mid,.midi,.wav,.mp3,.gif,.png,.mp4,audio/midi,audio/wav,audio/mpeg,image/gif,image/png,video/mp4" multiple hidden>
+<input type="file" id="fAll" accept=".mid,.midi,.wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.weba,.caf,.gif,.png,.mp4,audio/*,image/gif,image/png,video/mp4" multiple hidden>
 <script>
 const $=s=>document.querySelector(s),AC=window.AudioContext||window.webkitAudioContext;
 const PCN=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],FIF=[0,7,2,9,4,11,6,1,8,3,10,5];
@@ -234,8 +234,8 @@ function parseMidi(buf){
 }
 function route(f){
  const n=f.name.toLowerCase();
- if(/\.(mid|midi)$/.test(n))return loadMidi(f);
- if(/\.(wav|mp3)$/.test(n)||/^audio\/(wav|x-wav|mpeg|mp3)$/.test(f.type))return loadAudio(f);
+ if(/\.(mid|midi)$/.test(n)||/^audio\/(x-)?midi$/.test(f.type))return loadMidi(f);
+ if(/\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|weba|caf)$/.test(n)||/^audio\//.test(f.type))return loadAudio(f);
  if(/\.(gif|png|mp4)$/.test(n)||/^(image\/(gif|png)|video\/mp4)$/.test(f.type))return loadMedia(f);
  msg('未対応のファイル形式です: '+f.name);
 }
